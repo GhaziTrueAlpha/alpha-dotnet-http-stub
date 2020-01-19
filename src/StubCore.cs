@@ -39,4 +39,25 @@ public sealed class StubTable
         }
         return table;
     }
+
+    public StubRoute? Match(string method, string target)
+    {
+        string path = target.Split('?', 2)[0];
+        if (path.Length > 1 && path.EndsWith('/')) path = path.TrimEnd('/');
+        string verb = method.ToUpperInvariant();
+        foreach (var r in Routes)
+        {
+            if (r.Method != verb && r.Method != "*") continue;
+            if (r.Path.EndsWith("*"))
+            {
+                string prefix = r.Path[..^1];
+                if (path.StartsWith(prefix, StringComparison.Ordinal)) return r;
+            }
+            else if (string.Equals(r.Path, path, StringComparison.Ordinal))
+            {
+                return r;
+            }
+        }
+        return null;
+    }
 }
