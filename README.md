@@ -4,15 +4,15 @@
 
 **Stack:** C# (.NET)
 
-**Status:** v0.6.0 development checkpoint (2020-01-29)
+**Status:** v0.9.0 development checkpoint (2022-03-29)
 
 ## Recent checkpoints
-- v0.1.0 (2019-11-24): scaffold net8 stub server project with route model and JSON loader
-- v0.2.0 (2019-11-30): outline add exact and wildcard route matching with query stripping implementation notes in DEVLOG
-- v0.3.0 (2019-12-20): review add exact and wildcard route matching with query stripping implementation notes in DEVLOG
 - v0.4.0 (2020-01-19): add exact and wildcard route matching with query stripping
 - v0.5.0 (2020-01-22): refine serve canned responses from HttpListener and record hits implementation notes in DEVLOG
 - v0.6.0 (2020-01-29): review serve canned responses from HttpListener and record hits implementation notes in DEVLOG
+- v0.7.0 (2021-07-18): serve canned responses from HttpListener and record hits
+- v0.8.0 (2022-03-27): wire CLI argument parsing and graceful Ctrl+C shutdown
+- v0.9.0 (2022-03-29): tighten add global latency simulation and per-route delay sleeps implementation notes in DEVLOG
 
 ## Next milestone
-- v0.7.0: serve canned responses from HttpListener and record hits
+- v0.10.0: add global latency simulation and per-route delay sleeps

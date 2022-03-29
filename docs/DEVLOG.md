@@ -12,3 +12,6 @@
 ## v0.6.0 — 2020-01-29
 - review serve canned responses from HttpListener and record hits implementation notes in DEVLOG
 
+## v0.9.0 — 2022-03-29
+- tighten add global latency simulation and per-route delay sleeps implementation notes in DEVLOG
+
