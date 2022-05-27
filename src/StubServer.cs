@@ -3,20 +3,22 @@ using System.Text;
 
 namespace StubDeck;
 
-public sealed record Hit(string Method, string Path, int Status, DateTimeOffset At);
+public sealed record Hit(string Method, string Path, int Status, int DelayMs, DateTimeOffset At);
 
 public sealed class StubServer : IDisposable
 {
     private readonly StubTable _table;
+    private readonly int _latencyMs;
     private readonly bool _quiet;
     private readonly List<Hit> _hits = new();
     private HttpListener? _listener;
 
     public int Port { get; private set; }
 
-    public StubServer(StubTable table, bool quiet = false)
+    public StubServer(StubTable table, int latencyMs = 0, bool quiet = false)
     {
         _table = table;
+        _latencyMs = Math.Max(0, latencyMs);
         _quiet = quiet;
     }
 
@@ -59,7 +61,7 @@ public sealed class StubServer : IDisposable
     private void Record(Hit hit)
     {
         _hits.Add(hit);
-        if (!_quiet) Console.WriteLine($"{(int)hit.At.ToUnixTimeMilliseconds() % 100000,5}  {hit.Method,-6} {hit.Path} -> {hit.Status}");
+        if (!_quiet) Console.WriteLine($"{(int)hit.At.ToUnixTimeMilliseconds() % 100000,5}  {hit.Method,-6} {hit.Path} -> {hit.Status} ({hit.DelayMs}ms)");
     }
 
     private async Task HandleAsync(HttpListenerContext ctx)
@@ -75,9 +77,11 @@ public sealed class StubServer : IDisposable
             {
                 var err = "{\"error\":\"no stub route\",\"method\":\"" + method + "\",\"path\":\"" + path + "\"}";
                 await WriteAsync(resp, 404, "application/json; charset=utf-8", err);
-                Record(new Hit(method, path, 404, DateTimeOffset.UtcNow));
+                Record(new Hit(method, path, 404, 0, DateTimeOffset.UtcNow));
                 return;
             }
+            int delay = _latencyMs + Math.Max(0, route.DelayMs);
+            if (delay > 0) await Task.Delay(delay);
             string contentType = "application/json; charset=utf-8";
             foreach (var kv in route.Headers)
             {
@@ -85,7 +89,7 @@ public sealed class StubServer : IDisposable
                 else resp.Headers[kv.Key] = kv.Value;
             }
             await WriteAsync(resp, route.Status, contentType, route.Body);
-            Record(new Hit(method, path, route.Status, DateTimeOffset.UtcNow));
+            Record(new Hit(method, path, route.Status, delay, DateTimeOffset.UtcNow));
         }
         finally
         {
