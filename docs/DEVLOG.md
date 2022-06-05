@@ -15,3 +15,6 @@
 ## v0.9.0 — 2022-03-29
 - tighten add global latency simulation and per-route delay sleeps implementation notes in DEVLOG
 
+## v0.11.0 — 2022-06-05
+- refine expose /__requests hit log with reset endpoint implementation notes in DEVLOG
+
