@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 
 namespace StubDeck;
 
@@ -7,6 +8,7 @@ public sealed record Hit(string Method, string Path, int Status, int DelayMs, Da
 
 public sealed class StubServer : IDisposable
 {
+    private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private readonly StubTable _table;
     private readonly int _latencyMs;
     private readonly bool _quiet;
@@ -72,6 +74,17 @@ public sealed class StubServer : IDisposable
         var path = req.Url?.AbsolutePath ?? "/";
         try
         {
+            if (path == "/__requests" && method == "GET")
+            {
+                await WriteAsync(resp, 200, "application/json; charset=utf-8", JsonSerializer.Serialize(_hits.ToArray(), JsonOpts));
+                return;
+            }
+            if (path == "/__requests" && method == "DELETE")
+            {
+                _hits.Clear();
+                await WriteAsync(resp, 204, "application/json; charset=utf-8", "");
+                return;
+            }
             var route = _table.Match(method, path);
             if (route == null)
             {
@@ -101,8 +114,11 @@ public sealed class StubServer : IDisposable
     {
         resp.StatusCode = status;
         var bytes = Encoding.UTF8.GetBytes(body);
-        resp.ContentType = contentType;
-        resp.ContentLength64 = bytes.Length;
+        if (status != 204)
+        {
+            resp.ContentType = contentType;
+            resp.ContentLength64 = bytes.Length;
+        }
         if (bytes.Length > 0) await resp.OutputStream.WriteAsync(bytes);
     }
 }
