@@ -1,0 +1,9 @@
+{
+  "routes": [
+    { "method": "GET", "path": "/api/users/42", "status": 200, "headers": { "X-Stub": "user-42" }, "body": "{\"id\":42,\"name\":\"Ada\"}" },
+    { "method": "POST", "path": "/api/orders", "status": 201, "delayMs": 120, "body": "{\"id\":\"ord_1001\",\"state\":\"queued\"}" },
+    { "method": "GET", "path": "/api/files/*", "status": 200, "headers": { "Content-Type": "text/plain" }, "body": "stubbed file payload" },
+    { "method": "GET", "path": "/api/files/manifest", "status": 200, "body": "{\"files\":[\"a.bin\",\"b.bin\"]}" },
+    { "method": "*", "path": "/api/health", "status": 200, "body": "{\"ok\":true}" }
+  ]
+}
