@@ -4,15 +4,15 @@
 
 **Stack:** C# (.NET)
 
-**Status:** v0.11.0 development checkpoint (2022-06-05)
+**Status:** v0.14.0 development checkpoint (2023-10-15)
 
 ## Recent checkpoints
-- v0.6.0 (2020-01-29): review serve canned responses from HttpListener and record hits implementation notes in DEVLOG
-- v0.7.0 (2021-07-18): serve canned responses from HttpListener and record hits
-- v0.8.0 (2022-03-27): wire CLI argument parsing and graceful Ctrl+C shutdown
 - v0.9.0 (2022-03-29): tighten add global latency simulation and per-route delay sleeps implementation notes in DEVLOG
 - v0.10.0 (2022-05-27): add global latency simulation and per-route delay sleeps
 - v0.11.0 (2022-06-05): refine expose /__requests hit log with reset endpoint implementation notes in DEVLOG
+- v0.12.0 (2022-11-07): expose /__requests hit log with reset endpoint
+- v0.13.0 (2023-10-05): add sample route fixture with verbs, delays and wildcard prefixes
+- v0.14.0 (2023-10-15): summarize add built-in self-test harness against loopback server implementation notes in DEVLOG
 
 ## Next milestone
-- v0.12.0: expose /__requests hit log with reset endpoint
+- v0.15.0: add built-in self-test harness against loopback server

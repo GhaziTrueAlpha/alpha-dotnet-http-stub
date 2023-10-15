@@ -18,3 +18,6 @@
 ## v0.11.0 — 2022-06-05
 - refine expose /__requests hit log with reset endpoint implementation notes in DEVLOG
 
+## v0.14.0 — 2023-10-15
+- summarize add built-in self-test harness against loopback server implementation notes in DEVLOG
+
