@@ -4,9 +4,22 @@ return await RunAsync(args);
 
 static async Task<int> RunAsync(string[] args)
 {
+    if (args.Length > 0 && args[0] == "--self-test")
+    {
+        try
+        {
+            return await SelfTest.RunAsync() ? 0 : 1;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("self-test failed: " + ex.Message);
+            return 1;
+        }
+    }
     if (args.Length == 0 || args[0] is "-h" or "--help")
     {
         Console.WriteLine("usage: stubdeck <routes.json> [--port 5055] [--latency MS] [--quiet]");
+        Console.WriteLine("       stubdeck --self-test");
         return args.Length == 0 ? 2 : 0;
     }
     string routesPath = "";
