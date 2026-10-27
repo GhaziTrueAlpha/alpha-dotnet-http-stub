@@ -20,6 +20,7 @@ static async Task<int> RunAsync(string[] args)
     {
         Console.WriteLine("usage: stubdeck <routes.json> [--port 5055] [--latency MS] [--quiet]");
         Console.WriteLine("       stubdeck --self-test");
+        Console.WriteLine("       GET/DELETE /__requests shows or clears the hit log");
         return args.Length == 0 ? 2 : 0;
     }
     string routesPath = "";
@@ -67,10 +68,20 @@ static async Task<int> RunAsync(string[] args)
         Console.Error.WriteLine("missing routes file");
         return 2;
     }
-    var table = StubTable.Load(routesPath);
+    StubTable table;
+    try
+    {
+        table = StubTable.Load(routesPath);
+    }
+    catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
+    {
+        Console.Error.WriteLine("route file error: " + ex.Message);
+        return 2;
+    }
     using var server = new StubServer(table, latency, quiet);
     server.Start(port);
     Console.WriteLine($"stubdeck listening on http://localhost:{server.Port}/ ({table.Routes.Count} routes)");
+    Console.WriteLine($"hit log: http://localhost:{server.Port}/__requests  (Ctrl+C to stop)");
     using var cts = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
     try { await server.ServeLoopAsync(cts.Token); } catch (OperationCanceledException) { }
