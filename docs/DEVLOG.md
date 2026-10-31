@@ -21,3 +21,6 @@
 ## v0.14.0 — 2023-10-15
 - summarize add built-in self-test harness against loopback server implementation notes in DEVLOG
 
+## v0.18.0 — 2026-10-31
+- expand harden request logging with body drain and thread-safe snapshots implementation notes in DEVLOG
+
