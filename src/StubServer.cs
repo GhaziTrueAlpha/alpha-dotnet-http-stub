@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace StubDeck;
 
-public sealed record Hit(string Method, string Path, int Status, int DelayMs, DateTimeOffset At);
+public sealed record Hit(string Method, string Path, int Status, int DelayMs, int BodyBytes, DateTimeOffset At);
 
 public sealed class StubServer : IDisposable
 {
@@ -13,6 +13,7 @@ public sealed class StubServer : IDisposable
     private readonly int _latencyMs;
     private readonly bool _quiet;
     private readonly List<Hit> _hits = new();
+    private readonly object _gate = new();
     private HttpListener? _listener;
 
     public int Port { get; private set; }
@@ -62,7 +63,7 @@ public sealed class StubServer : IDisposable
 
     private void Record(Hit hit)
     {
-        _hits.Add(hit);
+        lock (_gate) _hits.Add(hit);
         if (!_quiet) Console.WriteLine($"{(int)hit.At.ToUnixTimeMilliseconds() % 100000,5}  {hit.Method,-6} {hit.Path} -> {hit.Status} ({hit.DelayMs}ms)");
     }
 
@@ -72,37 +73,46 @@ public sealed class StubServer : IDisposable
         var resp = ctx.Response;
         var method = req.HttpMethod.ToUpperInvariant();
         var path = req.Url?.AbsolutePath ?? "/";
+        int bodyBytes = 0;
         try
         {
+            if (req.HasEntityBody)
+            {
+                using var sink = new MemoryStream();
+                await req.InputStream.CopyToAsync(sink);
+                bodyBytes = (int)sink.Length;
+            }
             if (path == "/__requests" && method == "GET")
             {
-                await WriteAsync(resp, 200, "application/json; charset=utf-8", JsonSerializer.Serialize(_hits.ToArray(), JsonOpts));
+                Hit[] snapshot;
+                lock (_gate) snapshot = _hits.ToArray();
+                await WriteAsync(resp, 200, "application/json; charset=utf-8", JsonSerializer.Serialize(snapshot, JsonOpts));
                 return;
             }
             if (path == "/__requests" && method == "DELETE")
             {
-                _hits.Clear();
+                lock (_gate) _hits.Clear();
                 await WriteAsync(resp, 204, "application/json; charset=utf-8", "");
                 return;
             }
             var route = _table.Match(method, path);
             if (route == null)
             {
-                var err = "{\"error\":\"no stub route\",\"method\":\"" + method + "\",\"path\":\"" + path + "\"}";
+                var err = JsonSerializer.Serialize(new { error = "no stub route", method, path }, JsonOpts);
                 await WriteAsync(resp, 404, "application/json; charset=utf-8", err);
-                Record(new Hit(method, path, 404, 0, DateTimeOffset.UtcNow));
+                Record(new Hit(method, path, 404, 0, bodyBytes, DateTimeOffset.UtcNow));
                 return;
             }
             int delay = _latencyMs + Math.Max(0, route.DelayMs);
             if (delay > 0) await Task.Delay(delay);
-            string contentType = "application/json; charset=utf-8";
+            string contentType = route.Headers
+                .FirstOrDefault(kv => string.Equals(kv.Key, "Content-Type", StringComparison.OrdinalIgnoreCase)).Value
+                ?? "application/json; charset=utf-8";
             foreach (var kv in route.Headers)
-            {
-                if (string.Equals(kv.Key, "Content-Type", StringComparison.OrdinalIgnoreCase)) contentType = kv.Value;
-                else resp.Headers[kv.Key] = kv.Value;
-            }
+                if (!string.Equals(kv.Key, "Content-Type", StringComparison.OrdinalIgnoreCase))
+                    resp.Headers[kv.Key] = kv.Value;
             await WriteAsync(resp, route.Status, contentType, route.Body);
-            Record(new Hit(method, path, route.Status, delay, DateTimeOffset.UtcNow));
+            Record(new Hit(method, path, route.Status, delay, bodyBytes, DateTimeOffset.UtcNow));
         }
         finally
         {
